@@ -6,6 +6,7 @@ resources:
   - monitoring-demo.yaml
   - postgres.yaml
   - shop.yaml
+  - redis.yaml
   - shop-images.yaml
   - immich.yaml
   - nextcloud.yaml
