@@ -1,6 +1,6 @@
 # Cloudflare Tunnel ingress
 
-**Status:** done | **Date:** 2026-11-11 | **Nodes:** [NODES1-base.md](NODES1-base.md)
+**Status:** done | **Date:** 2026-11-11 | **Nodes:** [NODES1-base.md](../nodes/NODES1-base.md)
 
 ---
 

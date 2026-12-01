@@ -1,6 +1,6 @@
 # N1: Tailscale mesh for the cluster
 
-**Status:** done | **Date:** 2026-11-11 | **Next phase:** [N2 Wired LAN](N2-lan.md)
+**Status:** done | **Date:** 2026-11-11 | **Next phase:** [N2 Wired LAN](N2-LAN.md)
 
 ---
 
@@ -18,7 +18,7 @@ Connect the cluster nodes to each other over a private network, so the master no
 | Zotac   | agent                  |
 | MacBook | agent                  |
 
-Full specs: [nodes.md](nodes.md)
+Full specs: [NODES1-base.md](../nodes/NODES1-base.md)
 
 ## Diagram
 
@@ -62,7 +62,7 @@ Tailscale gives each node a stable address regardless of what the router does.
 
 | Option                                             | Why not (at the time)                              |
 | -------------------------------------------------- | -------------------------------------------------- |
-| Small cheap switch + static IPs                    | Costs money; chosen later as phase [N2](N2-lan.md) |
+| Small cheap switch + static IPs                    | Costs money; chosen later as phase [N2](N2-LAN.md) |
 | Change the provider                                | Too big and expensive for a lab                    |
 | Another third-party overlay (for example ZeroTier) | Same trade-offs as Tailscale, less familiar        |
 
@@ -109,7 +109,7 @@ tailscale status         # which peers are online
 ## Rollback
 
 Not fully defined yet (known gap).
-Plan: set up a switch (it only needs to connect to the router, no external address needed) and keep Tailscale as the fallback in case the switch fails. This is phase [N2](N2-lan.md).
+Plan: set up a switch (it only needs to connect to the router, no external address needed) and keep Tailscale as the fallback in case the switch fails. This is phase [N2](N2-LAN.md).
 
 ## Problems hit
 

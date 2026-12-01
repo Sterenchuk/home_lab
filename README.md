@@ -44,13 +44,17 @@ application docs will make that setup easier to understand.
 
 - [Cluster architecture](docs/architecture/arch1-base.md)
 - [Physical nodes and hardware](docs/nodes/NODES1-base.md)
-- [Tailscale networking](docs/network/N1-tailscale.md)
+- [N1: Tailscale mesh](docs/network/N1-tailscale.md)
+- [N2: Wired LAN with multi-path failover](docs/network/N2-LAN.md)
+- [N3: k3s networking (in progress)](docs/network/N3-k3s-network.md)
 - [Cloudflare Tunnel ingress](docs/ingress/IN1-cloudflare.md)
 - [Cloudflare tunnel setup notes](docs/cloudflare_deploy.md)
-- [Monitoring and alerting](docs/monitoring.md)
-- [Backup CronJobs](docs/backup-cronjobs.md)
+- [Monitoring and alerting](docs/monitoring/monitoring.md)
+- [Backup CronJobs](docs/cron-jobs/backup-cronjobs.md)
 - [Reminder app GitOps and alerts](docs/reminder-gitops-alerting.md)
 - [Nextcloud Apache worker tuning](docs/nextcloud-apache-workers.md)
+- [BE1: online-shop setup and resource budget](docs/backend/BE1-shop-setup.md)
+- [Mistakes log](docs/mistakes.md)
 
 ## Learning plans
 
