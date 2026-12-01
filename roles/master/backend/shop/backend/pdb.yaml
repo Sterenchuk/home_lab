@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: online-shop-backend
+  namespace: online-shop
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: online-shop-backend

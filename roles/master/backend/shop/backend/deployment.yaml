@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: online-shop-backend
+  namespace: online-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: online-shop-backend
+  template:
+    metadata:
+      labels:
+        app: online-shop-backend
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - zotac
+                      - l590
+                      - macbook
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: dockerhub
+      containers:
+        - name: backend
+          image: sanses500/online-shop-backend:latest # {"$imagepolicy": "flux-system:online-shop-backend"}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: health
+              containerPort: 3001
+          envFrom:
+            - configMapRef:
+                name: online-shop-backend-config
+            - secretRef:
+                name: online-shop-db-secret
+            - secretRef:
+                name: online-shop-backend-secret
+          readinessProbe:
+            httpGet:
+              path: /shop/health
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /shop/health
+              port: health
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 500Mi

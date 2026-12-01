@@ -1,0 +1,39 @@
+# NOT part of kustomization.yaml / Flux on purpose: Jobs are immutable once
+# created, so letting GitOps reconcile this would error on every sync after
+# the first run. Apply and re-run it by hand:
+#
+#   kubectl delete job online-shop-seed -n online-shop --ignore-not-found
+#   kubectl apply -f roles/master/backend/shop/db/seed-job.yaml
+#   kubectl logs -n online-shop job/online-shop-seed -f
+#
+# The backend image's runner stage strips devDependencies (incl. tsx, which
+# `prisma db seed` needs to run prisma/seed.ts), so this installs it on the fly.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: online-shop-seed
+  namespace: online-shop
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: dockerhub
+      containers:
+        - name: seed
+          image: sanses500/online-shop-backend:latest
+          imagePullPolicy: Always
+          command: ['sh', '-c']
+          args:
+            - |
+              set -euo pipefail
+              npm install tsx --no-save
+              npx prisma db seed
+          envFrom:
+            - configMapRef:
+                name: online-shop-backend-config
+            - secretRef:
+                name: online-shop-db-secret
+            - secretRef:
+                name: online-shop-backend-secret
