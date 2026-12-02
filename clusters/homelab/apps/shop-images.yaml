@@ -1,0 +1,80 @@
+# Auto-bumps the shop deployments to the newest semver tag pushed by
+# online-shop's deploy.yaml workflow (backend/VERSION, frontend/VERSION) -
+# same mechanism as reminder-images.yaml, but filtered on semver instead of
+# build-N-sha, since that's how online-shop tags its images.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: online-shop-backend
+  namespace: flux-system
+spec:
+  image: sanses500/online-shop-backend
+  interval: 1m
+  secretRef:
+    name: dockerhub
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: online-shop-frontend
+  namespace: flux-system
+spec:
+  image: sanses500/online-shop-frontend
+  interval: 1m
+  secretRef:
+    name: dockerhub
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: online-shop-backend
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: online-shop-backend
+  filterTags:
+    pattern: '^(?P<ver>[0-9]+\.[0-9]+\.[0-9]+)$'
+    extract: '$ver'
+  policy:
+    semver:
+      range: '>=0.0.0'
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: online-shop-frontend
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: online-shop-frontend
+  filterTags:
+    pattern: '^(?P<ver>[0-9]+\.[0-9]+\.[0-9]+)$'
+    extract: '$ver'
+  policy:
+    semver:
+      range: '>=0.0.0'
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: online-shop
+  namespace: flux-system
+spec:
+  interval: 1m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        name: fluxcdbot
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: 'Update online-shop images to {{ .Changed }}'
+    push:
+      branch: main
+  update:
+    path: ./roles/master/backend/shop
+    strategy: Setters

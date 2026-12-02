@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: online-shop-frontend-config
+  namespace: online-shop
+data:
+  NODE_ENV: production

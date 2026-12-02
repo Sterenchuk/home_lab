@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: online-shop-backend-config
+  namespace: online-shop
+data:
+  NODE_ENV: production
+  BE_PORT: '3001'
+  BE_HOST: '0.0.0.0'
+  COOKIE_DOMAIN: '.sansesdevelopment.uk'
+  CLIENT_URL: 'https://shop.sansesdevelopment.uk'

@@ -5,5 +5,7 @@ resources:
   - reminder-images.yaml
   - monitoring-demo.yaml
   - postgres.yaml
+  - shop.yaml
+  - shop-images.yaml
   - immich.yaml
   - nextcloud.yaml
