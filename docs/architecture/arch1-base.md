@@ -1,6 +1,6 @@
 # ARCH1 Base: k3s cluster on physical nodes
 
-**Status:** done | **Date:** 2026-11-11 | **Nodes:** [NODES1-base.md](NODES1-base.md) | **Network:** [N1-tailscale.md](N1-tailscale.md)
+**Status:** done | **Date:** 2026-11-11 | **Nodes:** [NODES1-base.md](../nodes/NODES1-base.md) | **Network:** [N1-tailscale.md](../network/N1-tailscale.md)
 
 ---
 
@@ -12,11 +12,11 @@ Run a small k3s cluster on machines I already own: one control plane that stores
 
 The master node (L590) runs the main k3s server. Zotac and the MacBook run the k3s agent: they join the master, follow its rules and run the pods it assigns them.
 
-The nodes talk to each other over Tailscale (see [N1](N1-tailscale.md)), so every k3s address below is a `100.x.x.x` Tailscale IP.
+The nodes talk to each other over Tailscale (see [N1](../network/N1-tailscale.md)), so every k3s address below is a `100.x.x.x` Tailscale IP.
 
 Exposing pods to the outside (Cloudflare Tunnel) is a separate topic and lives in its own doc (IN-1), because it is about how I expose pods, not how the cluster is set up.
 
-Hardware of each node: [NODES1-base.md](NODES1-base.md).
+Hardware of each node: [NODES1-base.md](../nodes/NODES1-base.md).
 
 ## What the system does
 
@@ -29,8 +29,9 @@ Flux watches this repository and applies the Kubernetes configuration under
 `clusters/homelab/` and `roles/master/`. Kubernetes then runs the application
 workloads as pods, gives them stable in-cluster Services, and attaches
 persistent storage where configured. The app manifests are grouped under
-`roles/master/apps/`; that path contains the resources that create and manage
-pods rather than a separate directory of individual pod definitions.
+`roles/master/`, split by category (`apps/`, `files/`, `db/`, `monitoring/`,
+`ai/`, `backend/`); those directories contain the resources that create and
+manage pods rather than a separate directory of individual pod definitions.
 
 For services configured for external access, Cloudflare sends requests through
 the outbound Tunnel to Traefik. Traefik uses each app's Ingress hostname to

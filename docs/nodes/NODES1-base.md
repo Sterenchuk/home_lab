@@ -1,6 +1,6 @@
 # NODES1 Base: physical nodes
 
-**Status:** done | **Date:** 2026-11-11 | **Architecture:** [ARCH1-base.md](ARCH1-base.md)
+**Status:** done | **Date:** 2026-11-11 | **Architecture:** [ARCH1-base.md](../architecture/arch1-base.md)
 
 ---
 
