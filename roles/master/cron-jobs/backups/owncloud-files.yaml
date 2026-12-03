@@ -11,7 +11,7 @@
 #   on zotac:   sudo apt install -y nfs-common        (kubelet on zotac must be able to mount NFS)
 #               sudo mkdir -p /mnt/backup-files/owncloud
 #               sudo touch /mnt/backup-files/.mounted
-#   on macbook: make sure /etc/exports allows zotac (100.83.17.120) for /mnt/nas/owncloud-docs
+#   on macbook: make sure /etc/exports allows zotac (10.99.0.231) for /mnt/nas/owncloud-docs
 #
 # The NFS share is mounted directly (read-only) instead of through the owncloud-data PVC,
 # so the backup can't write to your documents and doesn't fight the RWO claim.
@@ -88,7 +88,7 @@ spec:
           volumes:
             - name: data
               nfs:
-                server: 100.99.212.60
+                server: 10.99.0.232
                 path: /mnt/nas/owncloud-docs
                 readOnly: true
             - name: backup
