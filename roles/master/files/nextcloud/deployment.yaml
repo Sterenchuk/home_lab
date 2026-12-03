@@ -41,7 +41,7 @@ spec:
                 secretKeyRef:
                   { name: nextcloud-secret, key: NEXTCLOUD_ADMIN_PASSWORD }
             - name: NEXTCLOUD_TRUSTED_DOMAINS
-              value: 'nextcloud.sansesdevelopment.uk 100.99.212.60'
+              value: 'nextcloud.sansesdevelopment.uk 10.99.0.232'
             - name: OVERWRITEPROTOCOL
               value: https
             - name: TRUSTED_PROXIES
