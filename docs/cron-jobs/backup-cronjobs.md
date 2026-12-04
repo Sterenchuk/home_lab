@@ -112,8 +112,8 @@ Both scripts follow the same snapshot procedure:
    symlink, then keep the newest 14 snapshots and delete older ones.
 7. Print the snapshots and filesystem usage in the Job log.
 
-ownCloud reads `100.99.212.60:/mnt/nas/owncloud-docs` and skips `cache/`
-directories. Immich reads `100.99.212.60:/mnt/nas/immich-photos` and skips
+ownCloud reads `10.99.0.232:/mnt/nas/owncloud-docs` and skips `cache/`
+directories. Immich reads `10.99.0.232:/mnt/nas/immich-photos` and skips
 `thumbs/` and `encoded-video/`. Confirm these exclusions are appropriate for
 the recovery needs of each application.
 
