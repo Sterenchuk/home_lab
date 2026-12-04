@@ -247,6 +247,17 @@ WantedBy=multi-user.target
 
 `suppress_prefixlength 0` = "use the main table, but ignore its default route". So a FRR route wins, and without one the lookup falls through to Tailscale's table 52.
 
+**Keep networkd from deleting the rule.** systemd-networkd removes routing rules it didn't create (`ManageForeignRoutingPolicyRules=yes` is the default) every time it reconfigures, e.g. on `netplan apply`. The unit still shows `active (exited)`, but the rule is gone and all home-IP traffic silently goes over Tailscale (found 2026-12-04 on L590 and Zotac). On every node:
+
+```bash
+sudo mkdir -p /etc/systemd/networkd.conf.d
+printf '[Network]\nManageForeignRoutingPolicyRules=no\n' | sudo tee /etc/systemd/networkd.conf.d/10-keep.conf
+sudo systemctl restart systemd-networkd && sudo systemctl restart home-ip-rule
+ip rule | grep 5200
+```
+
+Restarting networkd did not drop the BGP sessions on L590 (Up/Down timers kept counting).
+
 Then on each node, with its own IP:
 
 ```bash
