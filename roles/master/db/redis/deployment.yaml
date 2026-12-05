@@ -23,6 +23,11 @@ spec:
           ports:
             - containerPort: 6379
           env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: redis-secret
+                  key: REDIS_PASSWORD
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -30,12 +35,13 @@ spec:
                   key: REDIS_PASSWORD
           readinessProbe:
             exec:
-              command: ['redis-cli', '-a', '$(REDIS_PASSWORD)', 'ping']
+              # No -a: exec probes don't expand $(VAR). redis-cli reads REDISCLI_AUTH.
+              command: ['redis-cli', 'ping']
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             exec:
-              command: ['redis-cli', '-a', '$(REDIS_PASSWORD)', 'ping']
+              command: ['redis-cli', 'ping']
             initialDelaySeconds: 10
             periodSeconds: 20
           resources:
