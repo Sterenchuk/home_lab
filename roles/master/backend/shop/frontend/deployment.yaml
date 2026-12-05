@@ -32,7 +32,7 @@ spec:
         - name: dockerhub
       containers:
         - name: frontend
-          image: sanses500/online-shop-frontend:latest # {"$imagepolicy": "flux-system:online-shop-frontend"}
+          image: sanses500/online-shop-frontend:1.0.1 # {"$imagepolicy": "flux-system:online-shop-frontend"}
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
