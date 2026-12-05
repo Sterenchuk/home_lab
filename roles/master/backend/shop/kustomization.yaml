@@ -4,7 +4,7 @@ resources:
   - namespace.yaml
   - ingress.yaml
   - backend/configmap.yaml
-  - backend/secret.yaml
+  - backend/sealed-secret.yaml
   - backend/deployment.yaml
   - backend/service.yaml
   - backend/hpa.yaml
@@ -14,4 +14,4 @@ resources:
   - frontend/service.yaml
   - frontend/hpa.yaml
   - frontend/pdb.yaml
-  - db/secret.yaml
+  - db/sealed-secret.yaml
