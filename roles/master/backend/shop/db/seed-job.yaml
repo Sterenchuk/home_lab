@@ -6,8 +6,8 @@
 #   kubectl apply -f roles/master/backend/shop/db/seed-job.yaml
 #   kubectl logs -n online-shop job/online-shop-seed -f
 #
-# The backend image's runner stage strips devDependencies (incl. tsx, which
-# `prisma db seed` needs to run prisma/seed.ts), so this installs it on the fly.
+# The backend image runs as USER node and /app is root-owned, so tsx (a
+# devDependency stripped from the runner stage) is fetched via npx into ~/.npm.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -28,8 +28,7 @@ spec:
           args:
             - |
               set -euo pipefail
-              npm install tsx --no-save
-              npx prisma db seed
+              npx --yes tsx prisma/seed.ts
           envFrom:
             - configMapRef:
                 name: online-shop-backend-config

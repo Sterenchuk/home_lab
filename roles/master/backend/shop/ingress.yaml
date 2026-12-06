@@ -9,7 +9,7 @@ spec:
     - host: shop.sansesdevelopment.uk
       http:
         paths:
-          - path: /shop
+          - path: /api
             pathType: Prefix
             backend:
               service:

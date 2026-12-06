@@ -46,13 +46,13 @@ spec:
                 name: online-shop-backend-secret
           readinessProbe:
             httpGet:
-              path: /shop/health
+              path: /api/health
               port: health
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
             httpGet:
-              path: /shop/health
+              path: /api/health
               port: health
             initialDelaySeconds: 15
             periodSeconds: 20
