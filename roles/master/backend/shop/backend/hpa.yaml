@@ -9,7 +9,7 @@ spec:
     kind: Deployment
     name: online-shop-backend
   minReplicas: 1
-  maxReplicas: 4
+  maxReplicas: 6
   metrics:
     - type: Resource
       resource:

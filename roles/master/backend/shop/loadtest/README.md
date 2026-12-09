@@ -15,9 +15,10 @@ out of Flux the same way `db/seed-job.yaml` is.
 
 ## Targets being tested
 
-- Both HPAs: 1 to 4 replicas, scale out at **50%** CPU (of the 200m request, so ~100m per pod on average).
-- Every pod: CPU limit **500m**, memory limit **500Mi**.
-- Backend + frontend at full scale: 8 × 500Mi = 4000Mi, under the **4Gi** cap.
+- Both HPAs: 1 to 6 replicas, scale out at **50%** CPU (of the 300m request, so ~150m per pod on average).
+- Every pod: CPU request 300m / limit **1 core**, memory request 256Mi / limit **500Mi**.
+- Backend + frontend at full scale: requests 12 × 256Mi = 3Gi (under 4Gi); limits 12 × 500Mi = ~6Gi worst case.
+  The first run used ~0.7Gi in real memory for all 8 pods.
 
 ## Run it
 
