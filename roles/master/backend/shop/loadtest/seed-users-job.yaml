@@ -1,0 +1,72 @@
+# Creates (or resets) POOL_SIZE verified load-test users:
+#   loadtest-001@shop-loadtest.invalid ... loadtest-200@shop-loadtest.invalid
+# so k6 can log in without going through email verification.
+# Uses the backend image's own prisma client + argon2, same as prisma/seedUsers.ts.
+#
+# NOT in kustomization.yaml / Flux (Jobs are immutable). Run by hand, or via run.sh:
+#   kubectl delete job online-shop-loadtest-seed -n online-shop --ignore-not-found
+#   kubectl apply -f seed-users-job.yaml
+#   kubectl logs -n online-shop job/online-shop-loadtest-seed -f
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: online-shop-loadtest-seed
+  namespace: online-shop
+  labels:
+    app: online-shop-loadtest
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: online-shop-loadtest
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: dockerhub
+      containers:
+        - name: seed-users
+          image: sanses500/online-shop-backend:latest
+          imagePullPolicy: Always
+          workingDir: /app
+          env:
+            - name: POOL_SIZE
+              value: '200'
+            - name: LOADTEST_PASSWORD
+              value: 'LoadTest123!'
+          envFrom:
+            - secretRef:
+                name: online-shop-db-secret
+          command: ['node', '-e']
+          args:
+            - |
+              const { PrismaClient } = require('@prisma/client');
+              const { PrismaPg } = require('@prisma/adapter-pg');
+              const { Pool } = require('pg');
+              const argon2 = require('argon2');
+
+              (async () => {
+                const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+                const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+                const n = Number(process.env.POOL_SIZE || 200);
+                const hash = await argon2.hash(process.env.LOADTEST_PASSWORD);
+                for (let i = 1; i <= n; i++) {
+                  const email = `loadtest-${String(i).padStart(3, '0')}@shop-loadtest.invalid`;
+                  await prisma.user.upsert({
+                    where: { email },
+                    update: { password: hash, isEmailVerified: true },
+                    create: { email, name: `Load Test ${i}`, password: hash, isEmailVerified: true, role: 'USER' },
+                  });
+                }
+                console.log(`ok: ${n} verified load-test users ready`);
+                await prisma.$disconnect();
+                await pool.end();
+              })().catch((e) => { console.error(e); process.exit(1); });
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

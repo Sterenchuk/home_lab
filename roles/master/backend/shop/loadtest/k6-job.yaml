@@ -1,0 +1,70 @@
+# Runs shop-loadtest.js inside the cluster against the Services directly
+# (no Cloudflare in the path). The script comes from the ConfigMap that run.sh
+# builds from shop-loadtest.js.
+#
+# NOT in kustomization.yaml / Flux. Start it with ./run.sh, or by hand:
+#   kubectl create configmap online-shop-loadtest-script -n online-shop \
+#     --from-file=shop-loadtest.js --dry-run=client -o yaml | kubectl apply -f -
+#   kubectl delete job online-shop-loadtest -n online-shop --ignore-not-found
+#   kubectl apply -f k6-job.yaml
+#   kubectl logs -n online-shop job/online-shop-loadtest -f
+#
+# Change the load with run.sh flags (see ./run.sh --help).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: online-shop-loadtest
+  namespace: online-shop
+  labels:
+    app: online-shop-loadtest
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: online-shop-loadtest
+    spec:
+      restartPolicy: Never
+      # keep the load generator off the shop pods' node budget where possible
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values: [online-shop-backend, online-shop-frontend]
+      containers:
+        - name: k6
+          image: grafana/k6:0.54.0
+          args: ['run', '/scripts/shop-loadtest.js']
+          # Tunables (SHOP_PEAK_VUS, WEB_PEAK_VUS, TIME_SCALE, REGISTER_PER_MIN,
+          # CANCEL_RATE, POOL_SIZE, API_URL, WEB_URL) come from this ConfigMap,
+          # which run.sh writes from its flags. Missing keys fall back to the
+          # defaults at the top of shop-loadtest.js.
+          envFrom:
+            - configMapRef:
+                name: online-shop-loadtest-env
+                optional: true
+          env:
+            - name: K6_NO_USAGE_REPORT
+              value: 'true'
+          volumeMounts:
+            - name: script
+              mountPath: /scripts
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: '2'
+              memory: 1Gi
+      volumes:
+        - name: script
+          configMap:
+            name: online-shop-loadtest-script
