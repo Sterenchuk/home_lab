@@ -29,6 +29,11 @@ spec:
             - |
               set -euo pipefail
               npx --yes tsx prisma/seed.ts
+          env:
+            # seedUsers.ts imports 'src/common/helpers/...'; the image ships
+            # only the compiled dist/src, so resolve bare 'src/...' from dist.
+            - name: NODE_PATH
+              value: /app/dist
           envFrom:
             - configMapRef:
                 name: online-shop-backend-config

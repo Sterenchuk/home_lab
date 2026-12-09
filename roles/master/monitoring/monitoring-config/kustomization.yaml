@@ -14,6 +14,9 @@ configMapGenerator:
   - name: dashboard-homelab-capacity
     files:
       - dashboards/homelab-capacity.json
+  - name: dashboard-online-shop-autoscaling
+    files:
+      - dashboards/online-shop-autoscaling.json
 generatorOptions:
   disableNameSuffixHash: true
   labels:
