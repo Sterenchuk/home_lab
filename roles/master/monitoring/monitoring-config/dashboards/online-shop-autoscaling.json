@@ -26,7 +26,7 @@
       "id": 1,
       "type": "stat",
       "title": "Replicas now",
-      "description": "Current replicas per HPA (min 1, max 4).",
+      "description": "Current replicas per HPA (min 1, max 6).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -77,7 +77,7 @@
       "id": 2,
       "type": "bargauge",
       "title": "CPU vs HPA target (now)",
-      "description": "Average CPU as % of the 200m request, the number the HPA compares to its 50% target.",
+      "description": "Average CPU as % of the 300m request, the number the HPA compares to its 50% target.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -130,7 +130,7 @@
       "id": 3,
       "type": "bargauge",
       "title": "Memory budget used (backend + frontend)",
-      "description": "Share of the 4Gi cap. Limits: 500Mi per running pod, so 8 pods = ~98%.",
+      "description": "Share of the 4Gi cap. Limits: 500Mi per running pod. At 6+6 pods limits reach ~146% of 4Gi; actual usage is what matters.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -212,7 +212,7 @@
             "showPoints": "never",
             "spanNulls": true
           },
-          "max": 5,
+          "max": 7,
           "min": 0
         },
         "overrides": [
@@ -399,7 +399,7 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "CPU per pod (cores) vs 500m limit",
+      "title": "CPU per pod (cores) vs 1 core limit",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -470,8 +470,8 @@
             "uid": "prometheus"
           },
           "refId": "B",
-          "expr": "vector(0.5)",
-          "legendFormat": "limit 500m"
+          "expr": "vector(1)",
+          "legendFormat": "limit 1 core"
         }
       ],
       "options": {
@@ -695,7 +695,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "CPU throttling (% of periods throttled)",
-      "description": "How often a pod hit its 500m CPU limit. High values = the pod is maxed and needs more replicas.",
+      "description": "How often a pod hit its 1 core CPU limit. High values = the pod is maxed and needs more replicas.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

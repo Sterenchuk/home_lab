@@ -51,7 +51,7 @@ while true; do
     read -r CUR TGT REPL DES MAX < <(kubectl get hpa "$APP" -n "$NS" -o \
       jsonpath='{.status.currentMetrics[0].resource.current.averageUtilization} {.spec.metrics[0].resource.target.averageUtilization} {.status.currentReplicas} {.status.desiredReplicas} {.spec.maxReplicas}' 2>/dev/null)
     CUR="${CUR:-?}"
-    OUT+="$(printf '%-22s %-16s %-10s %-10s %s' "$APP" "${CUR}% / ${TGT}%" "$REPL" "$DES/$MAX" "$(bar "${REPL:-0}" "${MAX:-4}" 4)")\n"
+    OUT+="$(printf '%-22s %-16s %-10s %-10s %s' "$APP" "${CUR}% / ${TGT}%" "$REPL" "$DES/$MAX" "$(bar "${REPL:-0}" "${MAX:-6}" 6)")\n"
 
     APP_CPU=0
     APP_MEM=0
@@ -67,7 +67,7 @@ while true; do
         TOTAL_LIMIT_MI=$(awk -v a="$TOTAL_LIMIT_MI" -v b="$LIM_MI" 'BEGIN{print a+b}')
       fi
       TOTAL_USE_MI=$(awk -v a="$TOTAL_USE_MI" -v b="$MEM_MI" 'BEGIN{print a+b}')
-      PODS_BLOCK+="$(printf '  %-44s %-9s %-9s cpu %6sm %s  mem %5.0fMi %s' "$POD" "$NODE" "$PHASE" "$CPU_M" "$(bar "$CPU_M" 500 10)" "$MEM_MI" "$(bar "$MEM_MI" 500 10)")\n"
+      PODS_BLOCK+="$(printf '  %-44s %-9s %-9s cpu %6sm %s  mem %5.0fMi %s' "$POD" "$NODE" "$PHASE" "$CPU_M" "$(bar "$CPU_M" 1000 10)" "$MEM_MI" "$(bar "$MEM_MI" 500 10)")\n"
     done < <(kubectl get pods -n "$NS" -l app="$APP" --no-headers -o \
       custom-columns='N:.metadata.name,NODE:.spec.nodeName,P:.status.phase,L:.spec.containers[0].resources.limits.memory' 2>/dev/null)
 
@@ -76,7 +76,7 @@ while true; do
     fi
   done
 
-  OUT+="\nPODS (bars: share of the 500m CPU / 500Mi memory limit)\n$PODS_BLOCK"
+  OUT+="\nPODS (bars: share of the 1000m CPU / 500Mi memory limit)\n$PODS_BLOCK"
   OUT+="\nMEMORY BUDGET backend+frontend (cap ${BUDGET_MI}Mi)\n"
   OUT+="$(printf '  limits of running pods  %6.0fMi %s' "$TOTAL_LIMIT_MI" "$(bar "$TOTAL_LIMIT_MI" $BUDGET_MI 30)")\n"
   OUT+="$(printf '  actual usage            %6.0fMi %s' "$TOTAL_USE_MI" "$(bar "$TOTAL_USE_MI" $BUDGET_MI 30)")\n"
