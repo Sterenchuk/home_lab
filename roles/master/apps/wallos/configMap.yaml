@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wallos-conf
+  namespace: wallos
+data:
+  TZ: "Europe/Vienna"

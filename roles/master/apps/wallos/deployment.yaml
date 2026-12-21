@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wallos
+  namespace: wallos
+
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: wallos
+  template:
+    metadata:
+      labels:
+        app: wallos
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: macbook
+      containers:
+        - name: wallos-server
+          image: bellamy/wallos:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80 # Wallos serves on 80 inside the container
+          env:
+            - name: TZ
+              valueFrom:
+                configMapKeyRef:
+                  name: wallos-conf
+                  key: TZ
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          volumeMounts:
+            - name: wallos-data
+              mountPath: /var/www/html/db
+              subPath: db
+            - name: wallos-data
+              mountPath: /var/www/html/images/uploads/logos
+              subPath: logos
+      volumes:
+        - name: wallos-data
+          persistentVolumeClaim:
+            claimName: wallos-pvc
