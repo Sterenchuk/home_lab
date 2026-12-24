@@ -9,4 +9,3 @@ resources:
   - redis.yaml
   - shop-images.yaml
   - immich.yaml
-  - nextcloud.yaml
