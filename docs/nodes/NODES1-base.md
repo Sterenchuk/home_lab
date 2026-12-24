@@ -12,7 +12,7 @@ Describe the physical machines in the cluster: what they are and what they can d
 
 | Node                                             | Role                | Hardware                         | CPU              | RAM   | Storage                                           | OS             |
 | ------------------------------------------------ | ------------------- | -------------------------------- | ---------------- | ----- | ------------------------------------------------- | -------------- |
-| L590 (hostname `master-laptop`, k3s name `l590`) | master (k3s server) | Lenovo ThinkPad L590             | i7-8565U, 4c/8t  | 16 GB | 477 GB NVMe SSD                                   | Ubuntu 24.04.5 |
+| L590 (hostname `master-laptop`, k3s name `l590`) | master (k3s server) | Lenovo ThinkPad L590             | i7-8565U, 4c/8t  | 32 GB | 477 GB NVMe SSD                                   | Ubuntu 24.04.5 |
 | Zotac                                            | agent               | ZOTAC ZBOX-CI527/CI547 (mini PC) | i5-7200U, 2c/4t  | 8 GB  | 112 GB SSD + extra drives (931 GB, 115 GB, 29 GB) | Ubuntu 24.04.4 |
 | MacBook (`mac`)                                  | agent               | Apple MacBookPro9,1 (2012)       | i7-3615QM, 4c/8t | 16 GB | 931 GB SSD                                        | Ubuntu 24.04.5 |
 
