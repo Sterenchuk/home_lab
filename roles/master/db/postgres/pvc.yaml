@@ -1,3 +1,21 @@
+# Live volume on l590 (NVMe). local-path binds on first use, so the node
+# comes from the deployment's nodeSelector. Filled by restoring the dumps
+# (todo/hardware.md H1, docs: backup drill).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-data-l590
+  namespace: database
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+# OLD volume on zotac. Kept until the restore on l590 is verified, so Flux
+# doesn't prune it. Remove this block (and delete the PVC) after cut-over.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

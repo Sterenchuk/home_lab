@@ -23,20 +23,31 @@ spec:
           ports:
             - containerPort: 11434
           env:
+            # Keep the model in RAM forever: on this CPU a cold load costs minutes.
             - name: OLLAMA_KEEP_ALIVE
-              value: '30m'
+              value: "-1"
             - name: OLLAMA_MAX_LOADED_MODELS
-              value: '1'
+              value: "1"
             - name: OLLAMA_NUM_PARALLEL
-              value: '1'
+              value: "1"
+            # CPU-only on l590 (i7-8565U, 32 GB). Flash attention + q8 KV cache
+            # roughly halve context memory; 8k context keeps the KV cache bounded.
+            - name: OLLAMA_FLASH_ATTENTION
+              value: "1"
+            - name: OLLAMA_KV_CACHE_TYPE
+              value: "q8_0"
+            - name: OLLAMA_CONTEXT_LENGTH
+              value: "8192"
           volumeMounts:
             - name: data
               mountPath: /root/.ollama
           resources:
+            # Sized for qwen3.6:35b-a3b Q4 (~23 GB loaded). Leaves ~4 GB for
+            # the OS, k3s and the other pods pinned to l590.
             requests:
-              memory: 4Gi
+              memory: 20Gi
             limits:
-              memory: 10Gi
+              memory: 22Gi
       volumes:
         - name: data
           persistentVolumeClaim:

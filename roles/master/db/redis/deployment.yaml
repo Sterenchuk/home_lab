@@ -14,7 +14,7 @@ spec:
         app: redis
     spec:
       nodeSelector:
-        kubernetes.io/hostname: zotac
+        kubernetes.io/hostname: macbook
       containers:
         - name: redis
           image: redis:7
