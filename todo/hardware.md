@@ -1,6 +1,7 @@
 # Hardware
 
 ## Urgent
+- Looking for suitable PC, 
 
 - [ ] H1  Replace the Zotac with a Xeon server for a virtualization lab   [paid ~server cost]
   Depends on: nothing (do it soon)
@@ -10,17 +11,17 @@
   Backups are the exception: they may pause for a couple of days until the new server is up.
 
   What runs on the Zotac today (`nodeSelector`/affinity `zotac` in the repo):
-  - [ ] `db/postgres`: main DB with local-path data. Move with pg_dump → restore
+  - [X] `db/postgres`: main DB with local-path data. Move with pg_dump → restore
         on l590 (NVMe, also the P2 primary plan). Shop and reminder use it.
-  - [ ] `db/redis`: move to l590 or macbook.
-  - [ ] `apps/reminder`: move to l590 or macbook.
-  - [ ] `files/nextcloud`: not in use. Decide: copy its PVC data off first, then drop it.
+  - [X] `db/redis`: move to l590 or macbook.
+  - [X] `apps/reminder`: move to l590 or macbook.
+  - [X] `files/nextcloud`: not in use. Decide: copy its PVC data off first, then drop it.
         Don't delete the PV until the data is safe.
-  - [ ] `backend/shop` frontend/backend: affinity lists zotac; remove zotac from the list
+  - [X] `backend/shop` frontend/backend: affinity lists zotac; remove zotac from the list
         (only touch shop when I say so).
-  - [ ] Backup CronJobs (`cron-jobs/backups`: psql, immich-photos, owncloud-files) write to
+  - [X] Backup CronJobs (`cron-jobs/backups`: psql, immich-photos, owncloud-files) write to
         the Zotac backup disks. They pause; move the disks to the new server and repin.
-  - [ ] Pods without a pin that land on zotac: check
+  - [X] Pods without a pin that land on zotac: check
         `kubectl get pods -A -o wide --field-selector spec.nodeName=zotac`.
 
   Cut-over:
