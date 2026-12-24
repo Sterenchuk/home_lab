@@ -1,0 +1,21 @@
+# Radicale 3 config. Mounted at /config/config (tomsquest image reads it there).
+[server]
+hosts = 0.0.0.0:5232
+
+[auth]
+# Users come from the radicale-users Secret (htpasswd file, bcrypt).
+type = htpasswd
+htpasswd_filename = /etc/radicale/users/users
+htpasswd_encryption = bcrypt
+# Slows down password guessing.
+delay = 2
+
+[rights]
+# Each user sees only their own calendars and address books.
+type = owner_only
+
+[storage]
+filesystem_folder = /data/collections
+
+[web]
+type = internal
