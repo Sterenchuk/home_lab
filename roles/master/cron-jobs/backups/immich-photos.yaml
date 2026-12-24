@@ -23,6 +23,7 @@ metadata:
   name: immich-files-backup
   namespace: immich
 spec:
+  suspend: true # paused: zotac leaving (todo/hardware.md H1). Unsuspend on the new server.
   schedule: '45 3 * * *'
   timeZone: 'Europe/Vienna'
   concurrencyPolicy: Forbid

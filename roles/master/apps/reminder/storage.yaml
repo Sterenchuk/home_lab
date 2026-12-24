@@ -1,3 +1,19 @@
+# Live volume on macbook (SQLite at /data/reminders.db).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: reminder-data-mac
+  namespace: reminder
+spec:
+  storageClassName: local-path
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# OLD volume on zotac. Kept until the copy on macbook is verified.
+# Remove this block (and delete the PVC) after cut-over.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

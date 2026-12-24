@@ -22,6 +22,7 @@ metadata:
   name: owncloud-files-backup
   namespace: owncloud
 spec:
+  suspend: true # paused: zotac leaving (todo/hardware.md H1). Unsuspend on the new server.
   schedule: '30 3 * * *'
   timeZone: 'Europe/Vienna'
   concurrencyPolicy: Forbid

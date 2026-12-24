@@ -16,7 +16,7 @@ spec:
         app: reminder
     spec:
       nodeSelector:
-        kubernetes.io/hostname: zotac
+        kubernetes.io/hostname: macbook
       tolerations:
         - operator: Exists
           effect: NoSchedule
@@ -76,4 +76,4 @@ spec:
       volumes:
         - name: reminder-data
           persistentVolumeClaim:
-            claimName: reminder-data
+            claimName: reminder-data-mac

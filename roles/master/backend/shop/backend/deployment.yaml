@@ -21,7 +21,6 @@ spec:
                   - key: kubernetes.io/hostname
                     operator: In
                     values:
-                      - zotac
                       - l590
                       - macbook
       tolerations:
