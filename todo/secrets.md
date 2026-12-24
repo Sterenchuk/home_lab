@@ -3,7 +3,7 @@
 Goal: one passphrase you remember opens everything, and that still works after
 the house and every server in it are gone.
 
-- [ ] S1  USB password vault (KeePassXC on 8 GB USB drives)   [free]
+- [X] S1  USB password vault (KeePassXC on 8 GB USB drives)   [free]
   Depends on: nothing. Do this first.
   Why: the disaster copy of every password, key and recovery code. Vaultwarden
   (S4) runs in the cluster and burns with it; the USB doesn't.

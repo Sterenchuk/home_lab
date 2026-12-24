@@ -2,8 +2,12 @@
 
 Planned work, one file per area. Pick any item whose dependencies are done.
 
+> **URGENT:** [hardware.md](hardware.md) H1, replace the Zotac with a Xeon server.
+> Everything on the Zotac must move to l590 / macbook first.
+
 | File | Area |
 |------|------|
+| [hardware.md](hardware.md) | **Urgent:** Zotac out, Xeon virtualization server in |
 | [secrets.md](secrets.md) | USB vault, sealed-secrets key, Vaultwarden |
 | [backups.md](backups.md) | Local backups at home, restore tests |
 | [cloud.md](cloud.md) | Paid, for later: offsite backup, VPS, mail |

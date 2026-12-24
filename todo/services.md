@@ -5,7 +5,7 @@ backups) when it's deployed.
 
 ## Quick wins
 
-- [ ] V1 Wallos (subscription tracker), SQLite, zotac [free]
+- [x] V1 Wallos (subscription tracker), SQLite, zotac [free]
       Depends on: nothing. Add to B1 when deployed.
 
 - [ ] V2 AdGuard Home for the phone only [free]
@@ -28,12 +28,18 @@ backups) when it's deployed.
 
 ## Google alternatives
 
-- [ ] V5 Calendar/contacts: Radicale or Baïkal [free]
+- [ ] V5 Calendar/contacts: Radicale [free]
       Depends on: nothing. Add to B1 when deployed.
-- [ ] V6 Docs: Collabora or OnlyOffice (RAM-heavy, macbook) [free]
-      Depends on: nothing. Add to B1 when deployed.
-- [ ] V7 LibreTranslate, SearXNG (search) [free]
+      Status: manifests ready in `roles/master/apps/radicale` (calendar.sansesdevelopment.uk).
+      Left: sealed users Secret, Flux entry.
+- [ ] V6 Docs: Collabora, opened from ownCloud (RAM-heavy) [free]
+      Depends on: nothing. Stores nothing itself (files live in ownCloud).
+      Status: manifests ready in `roles/master/apps/collabora` (docs.sansesdevelopment.uk).
+      Left: sealed admin Secret, Flux entry, Collabora app in ownCloud.
+- [ ] V7 LibreTranslate + SearXNG (search), Tailscale-only [free]
       Depends on: nothing (no user data)
+      Status: deployments + ClusterIP services ready in `roles/master/apps/{searxng,libretranslate}`.
+      Left: Tailscale-only access, sealed SearXNG secret, Flux entries.
 - [ ] V8 Jellyfin + free-to-air channels from iptv-org as Live TV [free]
       Depends on: nothing
       Why: watch history stays local.
