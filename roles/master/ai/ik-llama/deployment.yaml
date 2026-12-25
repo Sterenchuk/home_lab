@@ -1,0 +1,100 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ik-llama
+  namespace: ai
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ik-llama
+  template:
+    metadata:
+      labels:
+        app: ik-llama
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: l590
+      initContainers:
+        # No official ik_llama.cpp image exists, so build it once on l590
+        # (GGML_NATIVE tunes for this exact CPU) and cache it on the PVC.
+        # Then fetch the GGUF once. Both steps are skipped on later restarts.
+        # First start: ~10-20 min build + the 22 GB download.
+        - name: setup
+          image: gcc:14
+          env:
+            - name: MODEL_FILE
+              value: Qwen3.6-35B-A3B-UD-Q4_K_M.gguf
+            - name: MODEL_URL
+              value: https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              if [ ! -x /data/bin/llama-server ]; then
+                apt-get update && apt-get install -y --no-install-recommends cmake
+                git clone --depth 1 https://github.com/ikawrakow/ik_llama.cpp /tmp/src
+                cmake -S /tmp/src -B /tmp/build -DGGML_NATIVE=ON -DGGML_CUDA=OFF \
+                  -DBUILD_SHARED_LIBS=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release
+                cmake --build /tmp/build --config Release -j4 --target llama-server
+                mkdir -p /data/bin && cp /tmp/build/bin/llama-server /data/bin/
+                git -C /tmp/src rev-parse --short HEAD > /data/bin/VERSION
+              fi
+              mkdir -p /data/models
+              if [ ! -f "/data/models/$MODEL_FILE" ]; then
+                curl -fL --retry 10 -C - -o "/data/models/$MODEL_FILE.part" "$MODEL_URL"
+                mv "/data/models/$MODEL_FILE.part" "/data/models/$MODEL_FILE"
+              fi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: llama-server
+          # Same image as the build step, so the runtime libs (libgomp) match.
+          image: gcc:14
+          command: ["/data/bin/llama-server"]
+          args:
+            - --model
+            - /data/models/Qwen3.6-35B-A3B-UD-Q4_K_M.gguf
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            # Physical cores only: on this CPU 8 threads measured 4x slower.
+            - --threads
+            - "4"
+            - --ctx-size
+            - "8192"
+            # ik_llama.cpp CPU speedups: flash attention, fused MoE kernels.
+            - -fa
+            - -fmoe
+            - --cache-type-k
+            - q8_0
+            - --cache-type-v
+            - q8_0
+            - --jinja
+            # OpenAI-compatible API (/v1/chat/completions) behind a bearer key.
+            - --api-key
+            - $(API_KEY)
+          env:
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ik-llama-secret
+                  key: API_KEY
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              memory: 20Gi
+            limits:
+              memory: 24Gi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ik-llama-data
