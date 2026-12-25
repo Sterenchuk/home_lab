@@ -26,15 +26,28 @@ spec:
             - name: OLLAMA_BASE_URL
               value: http://ollama.ai.svc.cluster.local:11434
             - name: WEBUI_AUTH
-              value: 'true'
+              value: "true"
+            # Per-user API keys (sk-...) for the OpenAI-compatible endpoints:
+            #   POST /api/chat/completions        (LLM)
+            #   POST /api/v1/audio/transcriptions (speech-to-text)
+            # Persistent config: if the admin UI already saved this, the UI wins.
+            - name: ENABLE_API_KEY
+              value: "true"
+            # Built-in faster-whisper (CPU, int8). large-v3-turbo is the smallest
+            # model that handles Ukrainian well; ~1.6 GB RAM once loaded.
+            - name: WHISPER_MODEL
+              value: large-v3-turbo
+            # - name: WHISPER_LANGUAGE
+            #   value: uk
           volumeMounts:
             - name: data
               mountPath: /app/backend/data
           resources:
+            # Raised for the whisper model loaded in-process.
             requests:
-              memory: 512Mi
+              memory: 1Gi
             limits:
-              memory: 1500Mi
+              memory: 3Gi
       volumes:
         - name: data
           persistentVolumeClaim:
