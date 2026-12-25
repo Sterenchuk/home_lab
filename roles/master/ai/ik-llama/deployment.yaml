@@ -68,10 +68,8 @@ spec:
             - "4"
             - --ctx-size
             - "8192"
-            # ik_llama.cpp CPU speedups: flash attention, fused MoE kernels.
-            - -fa
-            - "on"
-            - -fmoe
+            # Flash attention and fused MoE are ON by default in current
+            # ik_llama.cpp (only -no-fmoe / -fa off exist), so no flags needed.
             - --cache-type-k
             - q8_0
             - --cache-type-v
