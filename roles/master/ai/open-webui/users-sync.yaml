@@ -1,0 +1,62 @@
+# Creates the Open WebUI accounts listed in the open-webui-users Secret
+# (see users-secret.example.yaml). Idempotent: an existing email is skipped.
+# It only ADDS users; to remove someone, delete them in Admin > Users.
+# Run now instead of waiting:
+#   kubectl -n ai create job --from=cronjob/open-webui-users users-sync-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: open-webui-users
+  namespace: ai
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: sync
+              image: curlimages/curl:8.11.1
+              env:
+                - name: BASE
+                  value: http://open-webui.ai.svc.cluster.local:8080
+                - name: ADMIN_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: open-webui-users
+                      key: ADMIN_API_KEY
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  set -u
+                  fail=0
+                  # users.csv lines: email,name,role,password  (role: user|admin)
+                  grep -v -e '^#' -e '^[[:space:]]*$' /config/users.csv |
+                  while IFS=, read -r email name role password; do
+                    body=$(printf '{"email":"%s","name":"%s","role":"%s","password":"%s"}' \
+                      "$email" "$name" "$role" "$password")
+                    code=$(curl -s -o /tmp/out -w '%{http_code}' -X POST "$BASE/api/v1/auths/add" \
+                      -H "Authorization: Bearer $ADMIN_KEY" -H 'Content-Type: application/json' \
+                      -d "$body")
+                    if [ "$code" = 200 ]; then echo "created $email"
+                    elif grep -qi 'already' /tmp/out; then echo "exists  $email"
+                    else echo "FAILED  $email: HTTP $code $(cat /tmp/out)"; fail=1; fi
+                  done
+                  exit $fail
+              volumeMounts:
+                - name: users
+                  mountPath: /config
+                  readOnly: true
+          volumes:
+            - name: users
+              secret:
+                secretName: open-webui-users
+                items:
+                  - key: users.csv
+                    path: users.csv

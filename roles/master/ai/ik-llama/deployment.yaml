@@ -44,7 +44,8 @@ spec:
               fi
               mkdir -p /data/models
               if [ ! -f "/data/models/$MODEL_FILE" ]; then
-                curl -fL --retry 10 -C - -o "/data/models/$MODEL_FILE.part" "$MODEL_URL"
+                # --limit-rate keeps the home line usable for everything else.
+                curl -fL --retry 10 --limit-rate 10M -C - -o "/data/models/$MODEL_FILE.part" "$MODEL_URL"
                 mv "/data/models/$MODEL_FILE.part" "/data/models/$MODEL_FILE"
               fi
           volumeMounts:
@@ -69,6 +70,7 @@ spec:
             - "8192"
             # ik_llama.cpp CPU speedups: flash attention, fused MoE kernels.
             - -fa
+            - "on"
             - -fmoe
             - --cache-type-k
             - q8_0
