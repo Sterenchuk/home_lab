@@ -27,6 +27,15 @@ spec:
               value: http://ollama.ai.svc.cluster.local:11434
             - name: WEBUI_AUTH
               value: "true"
+            # No self-registration: accounts come only from users-secret via the
+            # open-webui-users CronJob. Persistent config: if the DB already has
+            # signup enabled, also switch it off once in Admin > Settings > General.
+            - name: ENABLE_SIGNUP
+              value: "false"
+            # Belt and braces: anyone who still gets an account has no access
+            # until an admin approves them.
+            - name: DEFAULT_USER_ROLE
+              value: pending
             # Per-user API keys (sk-...) for the OpenAI-compatible endpoints:
             #   POST /api/chat/completions        (LLM)
             #   POST /api/v1/audio/transcriptions (speech-to-text)
