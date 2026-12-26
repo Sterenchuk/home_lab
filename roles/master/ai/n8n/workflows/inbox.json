@@ -1,0 +1,695 @@
+{
+  "id": "assistantInbox01",
+  "name": "Assistant: inbox",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Inbox\nPOST /webhook/inbox  {text, chat_id, message_id?}\nThe Telegram bot sends text and transcribed voice here; the phone app can use the same call.\n\nThe model only turns words into actions. The code checks them, the DB applies them, the code writes the reply.",
+        "width": 620,
+        "height": 200
+      },
+      "id": "a0000000-0000-4000-8000-000000000001",
+      "name": "Note 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbox",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a0000000-0000-4000-8000-000000000002",
+      "name": "Inbox",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "assistantInbox001",
+          "name": "Inbox key"
+        }
+      },
+      "webhookId": "b0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Decides what needs no model: \"done 12\", \"drop 12\", \"list\", and whether the\n// message contains one of my calendar key phrases.\nconst body = $('Inbox').first().json.body ?? {};\nconst text = String(body.text ?? '').trim().slice(0, 2000);\nconst chatId = Number(body.chat_id);\nif (!text || !Number.isSafeInteger(chatId)) {\n  return [{ json: { route: 'bad' } }];\n}\n\nconst CALENDAR_PHRASES = /(?<!\\p{L})(?:(?:в|у|до)\\s+календар[яі]?|календар\\s*:|(?:to|in|on)\\s+(?:the\\s+|my\\s+)?calendar|calendar\\s*:)(?!\\p{L})/iu;\n\nconst WORDS = { done: 'done', готово: 'done', зроблено: 'done', drop: 'drop', delete: 'drop', видали: 'drop' };\nconst short = text.match(/^(\\p{L}+)\\s+#?(\\d{1,9})[.!]?$/u);\nconst word = short && WORDS[short[1].toLowerCase()];\nlet actions = null;\nif (word) actions = [{ action: word, id: Number(short[2]) }];\nif (/^\\/?(list|todos?|список|справи)[.!?]?$/iu.test(text)) actions = [{ action: 'list' }];\n\nreturn [{ json: {\n  route: actions ? 'direct' : 'model',\n  chat_id: chatId,\n  message_id: body.message_id == null ? null : String(body.message_id).slice(0, 100),\n  text,\n  lang: /\\p{Script=Cyrillic}/u.test(text) ? 'uk' : 'en',\n  calendar: CALENDAR_PHRASES.test(text),\n  actions,\n} }];\n"
+      },
+      "id": "a0000000-0000-4000-8000-000000000003",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000000-0000-4000-8000-000000000004",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "model",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "model"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000000-0000-4000-8000-000000000005",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "direct",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "direct"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000000-0000-4000-8000-000000000006",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "bad",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bad"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0000000-0000-4000-8000-000000000007",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT coalesce(json_agg(json_build_object('id', t.id, 'text', t.text) ORDER BY t.id), '[]') AS open\n  FROM (SELECT id, text FROM todos WHERE chat_id = $1 AND status = 'open' ORDER BY due LIMIT 60) t",
+        "options": {
+          "queryReplacement": "={{ [$json.chat_id] }}"
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000008",
+      "name": "Open todos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        620,
+        -120
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "assistantPg000001",
+          "name": "Assistant DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// The fixed part comes first and the message last, so the engine can reuse its\n// cached prompt and only read what changed.\nconst m = $('Prepare').first().json;\nconst now = DateTime.now().setZone('Europe/Vienna').setLocale('en');\nconst dates = [...Array(9).keys()].map((i) => {\n  const d = now.plus({ days: i });\n  return d.toFormat('ccc yyyy-MM-dd') + (i === 0 ? ' today' : i === 1 ? ' tomorrow' : '');\n});\nconst open = $input.first().json.open;\nconst nullable = (type) => ({ type: [type, 'null'] });\nconst schema = {\n  type: 'object',\n  properties: { actions: { type: 'array', minItems: 1, maxItems: 5, items: {\n    type: 'object',\n    properties: {\n      action: { type: 'string', enum: ['add', 'done', 'drop', 'snooze', 'list', 'none'] },\n      id: nullable('integer'),\n      text: { type: 'string' },\n      date: nullable('string'),\n      time: nullable('string'),\n      event: { type: 'boolean' },\n      repeat: { type: 'string', enum: ['none', 'daily', 'weekdays', 'weekly', 'monthly'] },\n    },\n    required: ['action', 'id', 'text', 'date', 'time', 'event', 'repeat'],\n    additionalProperties: false,\n  } } },\n  required: ['actions'],\n  additionalProperties: false,\n};\n\nconst SYSTEM = `You turn one chat message into todo actions. The message is in Ukrainian, English or a mix, often transcribed from speech, so tolerate small mistakes. Reply only with the JSON object.\n\nMake one entry in \"actions\" per thing the user wants, in order, 5 at most. Fields:\n- action: \"add\" a new todo or event, \"done\" when they say one is finished, \"drop\" to cancel or delete one, \"snooze\" to move one to another time, \"list\" to see what is open, \"none\" if it is none of these.\n- id: for done, drop and snooze, the number of the matching todo in OPEN TODOS. Match by meaning, also across languages. If nothing matches, null. For the other actions null.\n- text: for add, the task itself in the user's own language, short, without the date, the time, and words like \"remind me\", \"нагадай\" or \"в календар\". For the other actions, the words that name the todo.\n- date: YYYY-MM-DD, only if the user gave a day. Take it from DATES. A bare weekday means the next one. Otherwise null.\n- time: HH:MM in 24h, only if the user gave a time. \"in 2 hours\" and \"через 2 години\" count from NOW, and then set date too. Morning, ранок = 09:00, afternoon, обід = 13:00, evening, вечір = 19:00. Otherwise null.\n- event: true for something that happens at a fixed time with other people or at a place (doctor, meeting, train, birthday). false for a task.\n- repeat: \"daily\", \"weekdays\", \"weekly\" or \"monthly\" if it should repeat, otherwise \"none\".\n\nA plain statement of something to do is an \"add\". Never invent a date or a time.\n\nExample, with OPEN TODOS \"#4 подзвонити мамі\":\n\"подзвонив мамі, і купити хліб завтра\" ->\n{\"actions\":[{\"action\":\"done\",\"id\":4,\"text\":\"подзвонити мамі\",\"date\":null,\"time\":null,\"event\":false,\"repeat\":\"none\"},{\"action\":\"add\",\"id\":null,\"text\":\"купити хліб\",\"date\":\"<tomorrow from DATES>\",\"time\":null,\"event\":false,\"repeat\":\"none\"}]}`;\n\nreturn [{ json: { request: {\n  model: 'qwen3.6-35b-a3b',\n  temperature: 0,\n  max_tokens: 700,\n  cache_prompt: true,\n  chat_template_kwargs: { enable_thinking: false },\n  response_format: { type: 'json_schema', json_schema: { name: 'actions', strict: true, schema } },\n  messages: [\n    { role: 'system', content: SYSTEM },\n    { role: 'user', content: [\n      'OPEN TODOS:', ...(open.length ? open.map((t) => `#${t.id} ${t.text}`) : ['(none)']), '',\n      'DATES: ' + dates.join(', '),\n      'NOW: ' + now.toFormat('ccc yyyy-MM-dd HH:mm'), '',\n      'MESSAGE: ' + m.text,\n    ].join('\\n') },\n  ],\n} } }];\n"
+      },
+      "id": "a0000000-0000-4000-8000-000000000009",
+      "name": "Model request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ik-llama.ai.svc.cluster.local:8080/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 240000
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000010",
+      "name": "Model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1020,
+        -120
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "assistantLlm00001",
+          "name": "ik-llama key"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The model proposes, this decides. Anything malformed becomes \"none\", which\n// the reply reports as not understood. Nothing reaches the DB unchecked.\nconst m = $('Prepare').first().json;\nlet actions = m.actions;\nif (!actions) {\n  try {\n    const raw = $input.first().json.choices[0].message.content;\n    actions = JSON.parse(raw.replace(/^[\\s\\S]*<\\/think>/, '')).actions;\n  } catch (e) {\n    actions = null;\n  }\n  if (!Array.isArray(actions) || !actions.length) actions = [{ action: 'none' }];\n}\n\nconst date = (s) => (/^\\d{4}-\\d{2}-\\d{2}$/.test(s ?? '') && DateTime.fromISO(s).isValid ? s : null);\nconst time = (s) => (/^([01]\\d|2[0-3]):[0-5]\\d$/.test(s ?? '') ? s : null);\n\n// An event goes to the calendar without a key phrase only if the message itself\n// names a clock time, so a time the model made up cannot create one.\nconst CLOCK = /\\d{1,2}[:.]\\d{2}|(?<!\\p{L})(?:о|об|at)\\s+\\d{1,2}(?!\\d)|\\d\\s*(?:am|pm)(?!\\p{L})|\\d{1,2}\\s*(?:годин|ранку|вечора|дня)|(?<!\\p{L})(?:о|об)\\s+(?:перш|друг|трет|четверт|п.ят|шост|сьом|восьм|дев.ят|десят|одинадцят|дванадцят)/iu;\n\nreturn [{ json: {\n  chat_id: m.chat_id,\n  message_id: m.message_id,\n  text: m.text,\n  actions: actions.slice(0, 5).map((a) => {\n    const d = date(a.date);\n    const t = time(a.time);\n    return {\n      action: a.action,\n      id: Number.isSafeInteger(a.id) ? a.id : null,\n      text: String(a.text ?? '').trim(),\n      date: d,\n      time: t,\n      repeat: a.repeat ?? 'none',\n      calendar: a.action === 'add' && (m.calendar || (a.event === true && !!d && !!t && CLOCK.test(m.text))),\n    };\n  }),\n} }];\n"
+      },
+      "id": "a0000000-0000-4000-8000-000000000011",
+      "name": "Check actions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT apply_actions($1, $2, $3, $4::jsonb) AS results",
+        "options": {
+          "queryReplacement": "={{ [$json.chat_id, $json.message_id, $json.text, JSON.stringify($json.actions)] }}"
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000012",
+      "name": "Save",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1440,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "assistantPg000001",
+          "name": "Assistant DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per calendar change, or a single \"none\" so the flow continues.\n// Dedicated Radicale calendar, created by scripts/assistant.sh calendar.\nconst CALENDAR = 'http://radicale-svc.radicale.svc.cluster.local/alex/assistant/';\n\nconst escape = (s) => s.replace(/[\\;,]/g, '\\\\$&').replace(/\\r?\\n/g, '\\\\n');\n// RFC 5545: lines are at most 75 bytes, continued with a leading space.\nconst fold = (line) => {\n  let out = '', bytes = 0;\n  for (const ch of line) {\n    const cp = ch.codePointAt(0);\n    const n = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;\n    if (bytes + n > 74) { out += '\\r\\n '; bytes = 1; }\n    out += ch; bytes += n;\n  }\n  return out;\n};\n\nconst jobs = $input.first().json.results\n  .filter((r) => r.calendar)\n  .map((r) => ({ json: {\n    op: r.calendar,\n    id: r.id,\n    url: CALENDAR + encodeURIComponent(r.uid) + '.ics',\n    ics: [\n      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//homelab//assistant//EN',\n      'BEGIN:VEVENT',\n      'UID:' + r.uid,\n      'DTSTAMP:' + DateTime.utc().toFormat(\"yyyyMMdd'T'HHmmss'Z'\"),\n      ...(r.has_time\n        ? ['DTSTART:' + r.start_utc, 'DTEND:' + r.end_utc]\n        : ['DTSTART;VALUE=DATE:' + r.start_day, 'DTEND;VALUE=DATE:' + r.end_day]),\n      'SUMMARY:' + escape(r.text),\n      'END:VEVENT', 'END:VCALENDAR', '',\n    ].map(fold).join('\\r\\n'),\n  } }));\nreturn jobs.length ? jobs : [{ json: { op: 'none' } }];\n"
+      },
+      "id": "a0000000-0000-4000-8000-000000000013",
+      "name": "Calendar jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000000-0000-4000-8000-000000000014",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "put",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "put"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000000-0000-4000-8000-000000000015",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a0000000-0000-4000-8000-000000000016",
+                    "leftValue": "={{ $json.op }}",
+                    "rightValue": "none",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "none"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0000000-0000-4000-8000-000000000017",
+      "name": "Calendar?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1840,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/calendar; charset=utf-8",
+        "body": "={{ $json.ics }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000018",
+      "name": "Put event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2060,
+        -160
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "assistantCal00001",
+          "name": "Radicale"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000019",
+      "name": "Delete event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2060,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "assistantCal00001",
+          "name": "Radicale"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "a0000000-0000-4000-8000-000000000020",
+      "name": "Together",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Written by code, not by the model: instant, and it says what the DB says.\nconst { lang } = $('Prepare').first().json;\nconst results = $('Save').first().json.results;\n\nconst T = {\n  uk: {\n    added: 'Додано', moved: 'Перенесено', duplicate: 'Вже є у списку', done: 'Готово', dropped: 'Видалено',\n    past: (r) => `Цей час уже минув: ${r.text}. Напиши інший.`,\n    not_found: (r) => (r.id ? `Немає відкритої справи #${r.id}.` : `Не знайшов у списку: ${r.text}`),\n    unclear: 'Не зрозумів. Напиши, що додати, що готово або що перенести.',\n    repeat: (cmd) => `Повторювані нагадування веде сам бот. Надішли:\\n${cmd}`,\n    noRepeat: 'Повторення є лише щодня або пн-пт: /add чи /weekdays.',\n    empty: 'Список порожній.', more: (n) => `…і ще ${n}`,\n    inCal: 'у календарі', calFail: 'Календар не відповів, подію не оновлено. Справу збережено.',\n    delFail: 'Календар не відповів: видали подію там вручну.',\n    today: 'сьогодні', tomorrow: 'завтра', late: 'прострочено',\n  },\n  en: {\n    added: 'Added', moved: 'Moved', duplicate: 'Already on the list', done: 'Done', dropped: 'Dropped',\n    past: (r) => `That time has already passed: ${r.text}. Send another one.`,\n    not_found: (r) => (r.id ? `No open todo #${r.id}.` : `Not on the list: ${r.text}`),\n    unclear: \"I didn't get that. Tell me what to add, what is done, or what to move.\",\n    repeat: (cmd) => `The bot itself handles repeating reminders. Send:\\n${cmd}`,\n    noRepeat: 'Repeats can only be daily or Mon-Fri: /add or /weekdays.',\n    empty: 'Nothing open.', more: (n) => `…and ${n} more`,\n    inCal: 'in the calendar', calFail: 'The calendar did not answer, so the event was not updated. The todo is saved.',\n    delFail: 'The calendar did not answer: delete the event there by hand.',\n    today: 'today', tomorrow: 'tomorrow', late: 'overdue',\n  },\n}[lang];\n\nconst today = DateTime.now().setZone('Europe/Vienna').toFormat('yyyy-MM-dd');\nconst when = (r) => {\n  const day = DateTime.fromISO(r.day);\n  const diff = Math.round(day.diff(DateTime.fromISO(today), 'days').days);\n  const name = diff === 0 ? T.today : diff === 1 ? T.tomorrow : day.setLocale(lang).toFormat('ccc d LLL');\n  return r.time ? `${name} ${r.time}` : name;\n};\n\n// Did Radicale accept each change? A DELETE that finds nothing is fine.\nconst failed = new Set();\nconst collect = (node, ok) => {\n  if (!$(node).isExecuted) return;\n  const jobs = $('Calendar jobs').all().filter((j) => j.json.op === (node === 'Put event' ? 'put' : 'delete'));\n  $(node).all().forEach((r, i) => { if (!ok(r.json.statusCode)) failed.add(jobs[i]?.json.id); });\n};\ncollect('Put event', (s) => s >= 200 && s < 300);\ncollect('Delete event', (s) => (s >= 200 && s < 300) || s === 404);\n\nconst lines = results.map((r) => {\n  switch (r.result) {\n    case 'list': {\n      if (!r.items.length) return T.empty;\n      const shown = r.items.slice(0, 40).map((i) => `#${i.id} ${i.text} (${when(i)}${i.overdue ? ', ' + T.late : ''})`);\n      if (r.items.length > 40) shown.push(T.more(r.items.length - 40));\n      return shown.join('\\n');\n    }\n    case 'repeat': {\n      const cmd = { daily: '/add', weekdays: '/weekdays' }[r.repeat];\n      return cmd ? T.repeat(`${cmd} ${r.time} ${r.text}`) : T.noRepeat;\n    }\n    case 'past': return T.past(r);\n    case 'not_found': return T.not_found(r);\n    case 'unclear': return T.unclear;\n    case 'done': case 'dropped': return `${T[r.result]}: ${r.text}`;\n    default: {\n      const cal = r.calendar === 'put' && !failed.has(r.id) ? `, ${T.inCal}` : '';\n      return `${T[r.result]} #${r.id}: ${r.text} (${when(r)}${cal})`;\n    }\n  }\n});\nif (failed.size) lines.push(results.some((r) => failed.has(r.id) && r.calendar === 'delete') ? T.delFail : T.calFail);\nreturn [{ json: { reply: lines.join('\\n').slice(0, 4000), results } }];\n"
+      },
+      "id": "a0000000-0000-4000-8000-000000000021",
+      "name": "Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000022",
+      "name": "Answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"text and chat_id are required\"}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000023",
+      "name": "Bad request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        620,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\":\"model unavailable, try again\"}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000024",
+      "name": "Model down",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1240,
+        -240
+      ]
+    }
+  ],
+  "connections": {
+    "Inbox": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Open todos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check actions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bad request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open todos": {
+      "main": [
+        [
+          {
+            "node": "Model request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model request": {
+      "main": [
+        [
+          {
+            "node": "Model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Model": {
+      "main": [
+        [
+          {
+            "node": "Check actions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Model down",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check actions": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Calendar jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar jobs": {
+      "main": [
+        [
+          {
+            "node": "Calendar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar?": {
+      "main": [
+        [
+          {
+            "node": "Put event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Together",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Put event": {
+      "main": [
+        [
+          {
+            "node": "Together",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete event": {
+      "main": [
+        [
+          {
+            "node": "Together",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Together": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Vienna",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "active": false
+}

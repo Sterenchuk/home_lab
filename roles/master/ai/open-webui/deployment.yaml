@@ -23,8 +23,17 @@ spec:
           ports:
             - containerPort: 8080
           env:
-            - name: OLLAMA_BASE_URL
-              value: http://ollama.ai.svc.cluster.local:11434
+            # Chat goes to ik-llama. Persistent config: if the UI already saved
+            # connections, set them in Admin > Settings > Connections instead.
+            - name: OPENAI_API_BASE_URL
+              value: http://ik-llama.ai.svc.cluster.local:8080/v1
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: ik-llama-secret
+                  key: API_KEY
+            - name: ENABLE_OLLAMA_API
+              value: "false"
             - name: WEBUI_AUTH
               value: "true"
             # No self-registration: accounts come only from users-secret via the
@@ -40,6 +49,9 @@ spec:
             #   POST /api/chat/completions        (LLM)
             #   POST /api/v1/audio/transcriptions (speech-to-text)
             # Persistent config: if the admin UI already saved this, the UI wins.
+            # The second name is the one older images read.
+            - name: ENABLE_API_KEYS
+              value: "true"
             - name: ENABLE_API_KEY
               value: "true"
             # Built-in faster-whisper (CPU, int8). large-v3-turbo is the smallest

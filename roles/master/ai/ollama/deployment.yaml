@@ -4,7 +4,8 @@ metadata:
   name: ollama
   namespace: ai
 spec:
-  replicas: 1
+  # Off: replaced by ik-llama. Both hold ~22 GB and l590 has 32 GB.
+  replicas: 0
   strategy:
     type: Recreate
   selector:

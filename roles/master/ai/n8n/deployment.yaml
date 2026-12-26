@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: n8n
+  namespace: ai
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: n8n
+  template:
+    metadata:
+      labels:
+        app: n8n
+    spec:
+      # l590's RAM belongs to the model.
+      nodeSelector:
+        kubernetes.io/hostname: macbook
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+      # Otherwise Kubernetes injects N8N_PORT=tcp://... for the Service named n8n.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: n8n
+          # Pinned: the workflows were tested on this version.
+          image: docker.n8n.io/n8nio/n8n:3.7.6
+          ports:
+            - name: http
+              containerPort: 5678
+          env:
+            # Everything n8n stores (workflows, credentials, runs) is in this DB.
+            - name: DB_TYPE
+              value: postgresdb
+            - name: DB_POSTGRESDB_HOST
+              value: postgres.database.svc.cluster.local
+            - name: DB_POSTGRESDB_DATABASE
+              value: n8n
+            - name: DB_POSTGRESDB_USER
+              value: n8n
+            - name: DB_POSTGRESDB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: n8n-secret
+                  key: N8N_DB_PASSWORD
+            # Decrypts the stored credentials. Keep a copy in the USB vault (S1).
+            - name: N8N_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: n8n-secret
+                  key: N8N_ENCRYPTION_KEY
+            - name: GENERIC_TIMEZONE
+              value: Europe/Vienna
+            - name: TZ
+              value: Europe/Vienna
+            - name: N8N_DIAGNOSTICS_ENABLED
+              value: "false"
+          volumeMounts:
+            - name: home
+              mountPath: /home/node/.n8n
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz/readiness
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        # Only caches: nothing here needs a backup.
+        - name: home
+          emptyDir: {}
