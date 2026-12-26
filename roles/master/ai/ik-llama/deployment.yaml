@@ -18,10 +18,6 @@ spec:
       nodeSelector:
         kubernetes.io/hostname: l590
       initContainers:
-        # No official ik_llama.cpp image exists, so build it once on l590
-        # (GGML_NATIVE tunes for this exact CPU) and cache it on the PVC.
-        # Then fetch the GGUF once. Both steps are skipped on later restarts.
-        # First start: ~10-20 min build + the 22 GB download.
         - name: setup
           image: gcc:14
           env:
