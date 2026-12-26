@@ -1,0 +1,351 @@
+{
+  "id": "assistantRemind01",
+  "name": "Assistant: reminders and recap",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Reminders\nEvery 5 minutes. A reminder is marked sent only after Telegram accepted it, so a failed send is retried on the next run.",
+        "width": 520,
+        "height": 140
+      },
+      "id": "a0000000-0000-4000-8000-000000000025",
+      "name": "Note 25",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/5 * * * *"
+            }
+          ]
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000026",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, chat_id, text, remind_at::text AS remind_at,\n       CASE WHEN has_time THEN to_char(due AT TIME ZONE 'Europe/Vienna', 'HH24:MI') END AS time\n  FROM todos WHERE status = 'open' AND remind_at <= now() ORDER BY remind_at LIMIT 20",
+        "options": {}
+      },
+      "id": "a0000000-0000-4000-8000-000000000027",
+      "name": "Due now",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "assistantPg000001",
+          "name": "Assistant DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "=⏰ {{ $json.time ? $json.time + ' ' : '' }}{{ $json.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}\n#{{ $json.id }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000028",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "assistantTg000001",
+          "name": "Telegram bot"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE todos SET remind_at = NULL WHERE id = $1 AND remind_at = $2::timestamptz",
+        "options": {
+          "queryReplacement": "={{ [$('Due now').item.json.id, $('Due now').item.json.remind_at] }}"
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000029",
+      "name": "Mark sent",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "assistantPg000001",
+          "name": "Assistant DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Daily recap, 21:00\nThe DB counts, the model only picks the top 3. If the model is down, the top 3 are the earliest due.",
+        "width": 520,
+        "height": 120
+      },
+      "id": "a0000000-0000-4000-8000-000000000030",
+      "name": "Note 30",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 21 * * *"
+            }
+          ]
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000031",
+      "name": "21:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM recap()",
+        "options": {}
+      },
+      "id": "a0000000-0000-4000-8000-000000000032",
+      "name": "Recap data",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        360
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "assistantPg000001",
+          "name": "Assistant DB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Asks the model only for the three ids; every number comes from the DB.\nreturn $input.all().map(({ json: r }) => ({ json: { ...r, request: {\n  model: 'qwen3.6-35b-a3b',\n  temperature: 0,\n  max_tokens: 60,\n  chat_template_kwargs: { enable_thinking: false },\n  response_format: { type: 'json_schema', json_schema: { name: 'top', strict: true, schema: {\n    type: 'object',\n    properties: { ids: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'integer' } } },\n    required: ['ids'], additionalProperties: false,\n  } } },\n  messages: [\n    { role: 'system', content: 'Pick the 3 todos that matter most for tomorrow, most important first. Prefer fixed appointments tomorrow, then overdue things with consequences (health, money, other people waiting), then things due tomorrow. Reply only with JSON: {\"ids\":[...]}.' },\n    { role: 'user', content: `Today is ${r.today}.\\n` + (r.open.slice(0, 40).map((t) => `#${t.id} ${t.text} (due ${t.day}${t.time ? ' ' + t.time : ''}, open ${t.age} days)`).join('\\n') || '(none)') },\n  ],\n} } }));\n"
+      },
+      "id": "a0000000-0000-4000-8000-000000000033",
+      "name": "Recap request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ik-llama.ai.svc.cluster.local:8080/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 240000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 0
+            }
+          }
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000034",
+      "name": "Pick top 3",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        360
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "assistantLlm00001",
+          "name": "ik-llama key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const LANG = 'en'; // 'en' or 'uk'. Open question in todo/ai.md.\n\nconst T = {\n  en: { title: 'Recap', done: 'Done today', none: 'Nothing finished today.', streak: (n) => `Streak: ${n} ${n === 1 ? 'day' : 'days'}`,\n    top: 'Top 3 for tomorrow', open: 'Also open', more: (n) => `…and ${n} more`, late: 'overdue', clear: 'Nothing open.',\n    stale: 'Open for a week or more. Still worth it?',\n    ask: 'Drop it: \"drop 12\". Schedule it: \"move 12 to Friday\". Too big: send the smaller steps, then drop it.' },\n  uk: { title: 'Підсумок', done: 'Зроблено сьогодні', none: 'Сьогодні нічого не завершено.', streak: (n) => `Днів поспіль: ${n}`,\n    top: 'Топ-3 на завтра', open: 'Ще відкрито', more: (n) => `…і ще ${n}`, late: 'прострочено', clear: 'Відкритих справ немає.',\n    stale: 'Відкрито тиждень або довше. Ще актуально?',\n    ask: 'Видалити: \"drop 12\". Перенести: \"перенеси 12 на п\\'ятницю\". Завелике: надішли менші кроки, потім видали.' },\n}[LANG];\nconst esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst day = (t) => DateTime.fromISO(t.day).setLocale(LANG).toFormat('ccc d LLL') + (t.time ? ' ' + t.time : '');\nconst line = (t) => `#${t.id} ${esc(t.text.slice(0, 120))} (${day(t)}${t.overdue ? ', ' + T.late : ''})`;\n\nconst rows = $('Recap request').all();\nreturn $input.all().map((item, i) => {\n  const r = rows[i].json;\n  const byId = new Map(r.open.map((t) => [t.id, t]));\n  let ids = [];\n  try { ids = JSON.parse(item.json.choices[0].message.content.replace(/^[\\s\\S]*<\\/think>/, '')).ids; } catch (e) { /* model down: earliest due first */ }\n  // Keep only real ids, then fill up with the earliest due.\n  const top = [...new Set([...ids.filter((id) => byId.has(id)), ...byId.keys()])].slice(0, 3).map((id) => byId.get(id));\n  const stale = r.open.filter((t) => t.age >= 7);\n  const rest = r.open.filter((t) => !top.includes(t) && !stale.includes(t));\n\n  const out = [`<b>${T.title}</b>`];\n  out.push(r.done.length ? `${T.done}: ${r.done.length}\\n` + r.done.slice(0, 15).map((t) => `✓ ${esc(t.text.slice(0, 120))}`).join('\\n') : T.none);\n  if (r.streak) out.push(T.streak(r.streak));\n  if (top.length) out.push(`<b>${T.top}</b>\\n` + top.map((t, n) => `${n + 1}. ${line(t)}`).join('\\n'));\n  if (rest.length) out.push(`<b>${T.open}</b>\\n` + rest.slice(0, 10).map(line).join('\\n') + (rest.length > 10 ? '\\n' + T.more(rest.length - 10) : ''));\n  if (stale.length) out.push(`<b>${T.stale}</b>\\n` + stale.slice(0, 5).map(line).join('\\n') + `\\n${T.ask}`);\n  if (!r.open.length) out.push(T.clear);\n  return { json: { chat_id: r.chat_id, text: out.join('\\n\\n') } };\n});\n"
+      },
+      "id": "a0000000-0000-4000-8000-000000000035",
+      "name": "Recap text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "a0000000-0000-4000-8000-000000000036",
+      "name": "Send recap",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        360
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "assistantTg000001",
+          "name": "Telegram bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Due now",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Due now": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder": {
+      "main": [
+        [
+          {
+            "node": "Mark sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "21:00": {
+      "main": [
+        [
+          {
+            "node": "Recap data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recap data": {
+      "main": [
+        [
+          {
+            "node": "Recap request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recap request": {
+      "main": [
+        [
+          {
+            "node": "Pick top 3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick top 3": {
+      "main": [
+        [
+          {
+            "node": "Recap text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recap text": {
+      "main": [
+        [
+          {
+            "node": "Send recap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Vienna",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "active": false
+}

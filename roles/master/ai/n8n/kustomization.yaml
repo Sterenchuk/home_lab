@@ -1,0 +1,6 @@
+# Assistant logic (todo/ai.md A4-A7). Setup and updates: README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml

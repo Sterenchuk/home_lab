@@ -1,0 +1,13 @@
+# No ingress on purpose: in-cluster for the bot, Tailscale for the browser
+# (README.md).
+apiVersion: v1
+kind: Service
+metadata:
+  name: n8n
+  namespace: ai
+spec:
+  selector:
+    app: n8n
+  ports:
+    - port: 5678
+      targetPort: 5678

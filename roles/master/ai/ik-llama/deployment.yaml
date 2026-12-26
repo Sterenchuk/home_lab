@@ -67,7 +67,10 @@ spec:
             - --threads
             - "4"
             - --ctx-size
-            - "8192"
+            - "16384"
+            # Two lanes of 8k each, so a reminder does not wait behind a long job.
+            - --parallel
+            - "2"
             # Flash attention and fused MoE are ON by default in current
             # ik_llama.cpp (only -no-fmoe / -fa off exist), so no flags needed.
             - --cache-type-k
@@ -75,6 +78,12 @@ spec:
             - --cache-type-v
             - q8_0
             - --jinja
+            # Thinking off by default. Per request:
+            #   "chat_template_kwargs": {"enable_thinking": true}
+            - --reasoning
+            - "off"
+            - --alias
+            - qwen3.6-35b-a3b
             # OpenAI-compatible API (/v1/chat/completions) behind a bearer key.
             - --api-key
             - $(API_KEY)
@@ -86,14 +95,20 @@ spec:
                   key: API_KEY
           ports:
             - containerPort: 8080
+          # 503 until the model is loaded, so nobody is sent to it too early.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
           volumeMounts:
             - name: data
               mountPath: /data
           resources:
             requests:
-              memory: 20Gi
+              memory: 15Gi
             limits:
-              memory: 24Gi
+              memory: 20Gi
       volumes:
         - name: data
           persistentVolumeClaim:
